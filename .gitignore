@@ -1,0 +1,24 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Terraform. Real values and state never belong in git.
+.terraform/
+.terragrunt-cache/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+values.azure.yaml
+
+# Output from `make demo`
+/cost-report.html
+/sample-bill.csv
+
+.DS_Store
+.env
