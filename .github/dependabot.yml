@@ -1,0 +1,23 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+
+  - package-ecosystem: pip
+    directories: [/projects/incident-copilot, /projects/cost-guard]
+    schedule: { interval: monthly }
+    groups:
+      python: { patterns: ["*"] }
+
+  - package-ecosystem: docker
+    directory: /projects/incident-copilot
+    schedule: { interval: monthly }
+
+  - package-ecosystem: terraform
+    directories: [/projects/azure-ai-platform/stacks/*, /projects/azure-ai-platform/modules/*]
+    schedule: { interval: monthly }
+    groups:
+      providers: { patterns: ["*"] }

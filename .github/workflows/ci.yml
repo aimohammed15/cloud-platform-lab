@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only by default. No job here has cloud credentials or can deploy anything.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }} (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [incident-copilot, cost-guard]
+        python: ["3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: projects/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: projects/${{ matrix.project }}/pyproject.toml
+      - run: pip install --editable ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest --cov --cov-fail-under=90
+
+  evals:
+    name: Quality gates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install ./projects/incident-copilot ./projects/cost-guard
+      - name: Runbook search must stay at 95% or better
+        working-directory: projects/incident-copilot
+        run: |
+          {
+            echo '### Runbook search'
+            echo '```'
+            copilot eval --min-hit-at-1 0.95
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Cost anomaly detection
+        run: |
+          {
+            echo '### Cost anomaly detection'
+            echo '```'
+            cost-guard evaluate
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.tf-cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "~1.17"
+          terraform_wrapper: false
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+      - name: Lint
+        working-directory: projects/azure-ai-platform
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init
+          tflint --recursive --config "$PWD/.tflint.hcl"
+      - name: Test
+        run: |
+          mkdir -p "$TF_PLUGIN_CACHE_DIR"
+          make test-terraform
+
+  kubernetes:
+    name: Kubernetes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CHART: projects/incident-copilot/deploy/helm/incident-copilot
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Lint the chart
+        run: helm lint --strict "$CHART"
+      - name: Test the alert rules
+        run: |
+          docker run --rm --volume "$PWD/$CHART/alerts:/rules:ro" --workdir /rules \
+            --entrypoint promtool prom/prometheus:v3.17.0 test rules rules_test.yaml
+      - name: Build the image
+        run: docker build --tag incident-copilot:ci projects/incident-copilot
+      - name: Start a temporary cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          cluster_name: ci
+      - name: Install the service
+        run: |
+          kind load docker-image incident-copilot:ci --name ci
+          kubectl create namespace copilot
+          # The strictest built-in security level: root or privileged pods are rejected.
+          kubectl label namespace copilot pod-security.kubernetes.io/enforce=restricted
+          kubectl create secret generic incident-copilot-auth --namespace copilot --from-literal=token=ci-token
+          helm install incident-copilot "$CHART" --namespace copilot --set image.tag=ci --wait --timeout 3m
+      - name: Send it an alert
+        run: |
+          kubectl port-forward --namespace copilot service/incident-copilot 8080:80 &
+          curl --silent --show-error --fail --retry 10 --retry-delay 1 --retry-all-errors \
+            --header "Authorization: Bearer ci-token" \
+            --data @projects/incident-copilot/examples/alertmanager-oom.json \
+            http://127.0.0.1:8080/v1/triage | tee answer.json
+          jq --exit-status '.[0].runbook_id == "pod-out-of-memory"' answer.json
+      - name: Explain what went wrong
+        if: failure()
+        run: |
+          kubectl get pods,events --all-namespaces
+          kubectl logs --namespace copilot --selector app.kubernetes.io/name=incident-copilot --tail=50
