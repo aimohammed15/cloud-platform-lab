@@ -1,5 +1,5 @@
 # Build stage: has pip and build tools, none of which ship.
-FROM python:3.13-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /build
 RUN python -m venv /venv
 
@@ -12,7 +12,7 @@ COPY src ./src
 RUN /venv/bin/pip install --no-cache-dir --no-deps .
 
 # Runtime stage: Python, our code and the runbooks.
-FROM python:3.13-slim
+FROM python:3.15-slim
 WORKDIR /app
 COPY --from=build /venv /venv
 COPY runbooks ./runbooks
