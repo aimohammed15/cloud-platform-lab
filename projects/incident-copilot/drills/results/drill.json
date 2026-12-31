@@ -1,0 +1,88 @@
+{
+  "protected": {
+    "answered": 1.0,
+    "model_calls": 417,
+    "phases": [
+      {
+        "phase": "healthy",
+        "duration": 15,
+        "alerts": 150,
+        "answered": 1.0,
+        "with_ai": 1.0,
+        "p50": 0.6507126544997845,
+        "p95": 0.8893859803499481
+      },
+      {
+        "phase": "hanging",
+        "duration": 20,
+        "alerts": 200,
+        "answered": 1.0,
+        "with_ai": 0.0,
+        "p50": 0.003884388999949806,
+        "p95": 3.0067553780503204
+      },
+      {
+        "phase": "errors",
+        "duration": 10,
+        "alerts": 100,
+        "answered": 1.0,
+        "with_ai": 0.0,
+        "p50": 0.003548743999999715,
+        "p95": 0.004355851249829357
+      },
+      {
+        "phase": "healthy",
+        "duration": 20,
+        "alerts": 200,
+        "answered": 1.0,
+        "with_ai": 0.965,
+        "p50": 0.6203592555002615,
+        "p95": 0.874303581449999
+      }
+    ],
+    "samples": 650
+  },
+  "unprotected": {
+    "answered": 0.23076923076923078,
+    "model_calls": 250,
+    "phases": [
+      {
+        "phase": "healthy",
+        "duration": 15,
+        "alerts": 150,
+        "answered": 1.0,
+        "with_ai": 1.0,
+        "p50": 0.6789173270001356,
+        "p95": 0.8837394727998799
+      },
+      {
+        "phase": "hanging",
+        "duration": 20,
+        "alerts": 200,
+        "answered": 0.0,
+        "with_ai": 0.0,
+        "p50": 10.002936756000054,
+        "p95": 10.004120469999748
+      },
+      {
+        "phase": "errors",
+        "duration": 10,
+        "alerts": 100,
+        "answered": 0.0,
+        "with_ai": 0.0,
+        "p50": 10.003010651000068,
+        "p95": 10.003997935150142
+      },
+      {
+        "phase": "healthy",
+        "duration": 20,
+        "alerts": 200,
+        "answered": 0.0,
+        "with_ai": 0.0,
+        "p50": 10.00330925250023,
+        "p95": 10.005486690200224
+      }
+    ],
+    "samples": 650
+  }
+}

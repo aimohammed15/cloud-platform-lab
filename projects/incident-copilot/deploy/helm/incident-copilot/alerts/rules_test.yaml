@@ -1,0 +1,104 @@
+# Unit tests for the alerts: promtool test rules rules_test.yaml
+rule_files: [rules.yaml]
+evaluation_interval: 1m
+
+tests:
+  - name: A real outage pages
+    interval: 1m
+    input_series:
+      - series: 'copilot_requests_total{code="200"}'
+        values: "0+80x120"
+      - series: 'copilot_requests_total{code="500"}'
+        values: "0+20x120" # 20% failing
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CopilotAvailabilityFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Incident Copilot is failing requests
+              description: 20% of requests failed in the last hour. The 30-day error budget will be gone in about two days.
+
+  - name: A two-minute blip pages nobody
+    interval: 1m
+    input_series:
+      - series: 'copilot_requests_total{code="200"}'
+        values: "0+100x120"
+      - series: 'copilot_requests_total{code="500"}'
+        values: "0x60 50 100 100x58" # 100 errors around minute 61, then none
+    alert_rule_test:
+      - eval_time: 70m
+        alertname: CopilotAvailabilityFastBurn
+        exp_alerts: []
+
+  - name: The page clears soon after the problem is fixed, even though the last hour still looks bad
+    interval: 1m
+    input_series:
+      - series: 'copilot_requests_total{code="200"}'
+        values: "0+80x60 4880+100x60"
+      - series: 'copilot_requests_total{code="500"}'
+        values: "0+20x60 1200x60"
+    alert_rule_test:
+      - eval_time: 58m
+        alertname: CopilotAvailabilityFastBurn
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+            exp_annotations:
+              summary: Incident Copilot is failing requests
+              description: 20% of requests failed in the last hour. The 30-day error budget will be gone in about two days.
+      - eval_time: 70m
+        alertname: CopilotAvailabilityFastBurn
+        exp_alerts: []
+
+  - name: Callers sending bad requests are not our outage
+    interval: 1m
+    input_series:
+      - series: 'copilot_requests_total{code="200"}'
+        values: "0+50x120"
+      - series: 'copilot_requests_total{code="401"}'
+        values: "0+50x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CopilotAvailabilityFastBurn
+        exp_alerts: []
+
+  - name: Losing the model opens a ticket, not a page
+    interval: 1m
+    input_series:
+      - series: 'copilot_requests_total{code="200"}'
+        values: "0+100x120"
+      - series: 'copilot_llm_calls_total{result="ok"}'
+        values: "0+10x120"
+      - series: 'copilot_llm_calls_total{result="circuit_open"}'
+        values: "0+90x120"
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: CopilotModelUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: info
+            exp_annotations:
+              summary: Incident Copilot is running without its model
+              description: 90% of model calls are failing. Answers are plain runbooks until it recovers. See runbooks/llm-throttling.md.
+      - eval_time: 60m
+        alertname: CopilotAvailabilityFastBurn
+        exp_alerts: []
+
+  - name: Slow answers raise a warning
+    interval: 1m
+    input_series:
+      - series: 'copilot_request_duration_seconds_bucket{le="4.0"}'
+        values: "0+50x120"
+      - series: 'copilot_request_duration_seconds_count'
+        values: "0+100x120"
+    alert_rule_test:
+      - eval_time: 90m
+        alertname: CopilotSlow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+            exp_annotations:
+              summary: Incident Copilot is slow
+              description: 50% of answers took longer than 4 seconds in the last hour.

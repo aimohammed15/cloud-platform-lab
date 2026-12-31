@@ -1,0 +1,105 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "copilot.labels" . | nindent 4 }}
+spec:
+  # No replicas field: the autoscaler owns it, and setting it here would reset it on every deploy.
+  selector:
+    matchLabels:
+      {{- include "copilot.selectorLabels" . | nindent 6 }}
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0 # never dip below current capacity during a deploy
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        {{- include "copilot.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      automountServiceAccountToken: false # the app never calls the Kubernetes API
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "copilot.selectorLabels" . | nindent 14 }}
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "copilot.selectorLabels" . | nindent 14 }}
+      containers:
+        - name: copilot
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: COPILOT_WEBHOOK_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.secretName }}
+                  key: {{ .Values.auth.secretKey }}
+            - name: COPILOT_LLM_PROVIDER
+              value: {{ .Values.llm.provider | quote }}
+            {{- if ne .Values.llm.provider "none" }}
+            - name: COPILOT_LLM_BASE_URL
+              value: {{ required "llm.baseUrl is required when llm.provider is set" .Values.llm.baseUrl | quote }}
+            - name: COPILOT_LLM_MODEL
+              value: {{ required "llm.model is required when llm.provider is set" .Values.llm.model | quote }}
+            - name: COPILOT_LLM_AUTH
+              value: {{ .Values.llm.auth | quote }}
+            {{- end }}
+          # Neither probe checks the model. Its outage must not restart our pods or take them out of service.
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 5 # let load balancers stop sending traffic before the app stops accepting it
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          {{- if .Values.auth.keyVault.name }}
+          # The app reads the token from its environment. Mounting this volume is what makes AKS create the Secret.
+          volumeMounts:
+            - name: key-vault
+              mountPath: /mnt/key-vault
+              readOnly: true
+      volumes:
+        - name: key-vault
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: {{ .Release.Name }}
+          {{- end }}

@@ -1,0 +1,52 @@
+# Defaults run without a model. For Azure, layer the platform's output on top:
+#   terraform output -raw helm_values > values.azure.yaml
+#   helm install incident-copilot . -f values.azure.yaml
+
+image:
+  repository: incident-copilot
+  tag: "" # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+
+# The bearer token that alert senders must present. Create the Secret yourself, or set keyVault.name to have
+# AKS copy it from the Key Vault secret "incident-copilot-token".
+auth:
+  secretName: incident-copilot-auth
+  secretKey: token
+  keyVault:
+    name: ""
+    tenantId: ""
+    clientId: ""
+
+llm:
+  provider: none # none | openai
+  baseUrl: ""
+  model: ""
+  auth: entra # entra = managed identity, no key needed
+
+serviceAccount:
+  name: incident-copilot
+  annotations: {}
+
+podLabels: {}
+
+# Two replicas is the floor, so one node failure never takes the service down.
+autoscaling:
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi # no CPU limit on purpose: throttling would slow answers during an incident
+
+# Who may call the service.
+networkPolicy:
+  allowedNamespaces: [monitoring]
+
+# These two need the Prometheus Operator's CRDs.
+monitoring:
+  serviceMonitor: false
+  alerts: false

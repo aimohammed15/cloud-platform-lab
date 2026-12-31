@@ -1,0 +1,27 @@
+{{- with .Values.auth.keyVault }}
+{{- if .name }}
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: {{ $.Release.Name }}
+  labels:
+    {{- include "copilot.labels" $ | nindent 4 }}
+spec:
+  provider: azure
+  parameters:
+    keyvaultName: {{ .name | quote }}
+    tenantId: {{ required "auth.keyVault.tenantId is required" .tenantId | quote }}
+    clientID: {{ required "auth.keyVault.clientId is required" .clientId | quote }}
+    objects: |
+      array:
+        - |
+          objectName: incident-copilot-token
+          objectType: secret
+  secretObjects:
+    - secretName: {{ $.Values.auth.secretName }}
+      type: Opaque
+      data:
+        - objectName: incident-copilot-token
+          key: {{ $.Values.auth.secretKey }}
+{{- end }}
+{{- end }}

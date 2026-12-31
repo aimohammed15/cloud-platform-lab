@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 400" role="img" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title>Time to answer an alert during a model outage, with protections on and off</title>
+<rect width="860" height="400" rx="8" fill="#ffffff"/>
+<text x="56.0" y="30.0" font-size="16" fill="#191919" font-weight="600">Time to answer an alert while the model is down</text>
+<line x1="56.0" x2="74.0" y1="50" y2="50" stroke="#257de0" stroke-width="2" stroke-linecap="round"/>
+<text x="80.0" y="54.0" font-size="12" fill="#191919" >Protections on</text>
+<line x1="196.0" x2="214.0" y1="50" y2="50" stroke="#f47230" stroke-width="2" stroke-linecap="round"/>
+<text x="220.0" y="54.0" font-size="12" fill="#191919" >Protections off</text>
+<text x="336.0" y="54.0" font-size="12" fill="#666666" >Slowest answer in each second</text>
+<text x="146.0" y="92.0" font-size="12" fill="#666666" text-anchor="middle">Model healthy</text>
+<rect x="237.0" y="104" width="238.0" height="252" fill="#f5f5f5"/>
+<text x="356.0" y="92.0" font-size="12" fill="#666666" text-anchor="middle">Model hangs</text>
+<rect x="477.0" y="104" width="118.0" height="252" fill="#f5f5f5"/>
+<text x="536.0" y="92.0" font-size="12" fill="#666666" text-anchor="middle">Model returns 503</text>
+<text x="716.0" y="92.0" font-size="12" fill="#666666" text-anchor="middle">Model healthy</text>
+<line x1="56" x2="836" y1="356.0" y2="356.0" stroke="#e6e6e6"/>
+<text x="48.0" y="360.0" font-size="12" fill="#666666" text-anchor="end">0 s</text>
+<line x1="56" x2="836" y1="310.2" y2="310.2" stroke="#e6e6e6"/>
+<text x="48.0" y="314.2" font-size="12" fill="#666666" text-anchor="end">2 s</text>
+<line x1="56" x2="836" y1="264.4" y2="264.4" stroke="#e6e6e6"/>
+<text x="48.0" y="268.4" font-size="12" fill="#666666" text-anchor="end">4 s</text>
+<line x1="56" x2="836" y1="218.5" y2="218.5" stroke="#e6e6e6"/>
+<text x="48.0" y="222.5" font-size="12" fill="#666666" text-anchor="end">6 s</text>
+<line x1="56" x2="836" y1="172.7" y2="172.7" stroke="#e6e6e6"/>
+<text x="48.0" y="176.7" font-size="12" fill="#666666" text-anchor="end">8 s</text>
+<line x1="56" x2="836" y1="126.9" y2="126.9" stroke="#e6e6e6"/>
+<text x="48.0" y="130.9" font-size="12" fill="#666666" text-anchor="end">10 s</text>
+<text x="56.0" y="376.0" font-size="12" fill="#666666" text-anchor="middle">0</text>
+<text x="176.0" y="376.0" font-size="12" fill="#666666" text-anchor="middle">10</text>
+<text x="296.0" y="376.0" font-size="12" fill="#666666" text-anchor="middle">20</text>
+<text x="416.0" y="376.0" font-size="12" fill="#666666" text-anchor="middle">30</text>
+<text x="536.0" y="376.0" font-size="12" fill="#666666" text-anchor="middle">40</text>
+<text x="656.0" y="376.0" font-size="12" fill="#666666" text-anchor="middle">50</text>
+<text x="776.0" y="376.0" font-size="12" fill="#666666" text-anchor="middle">60</text>
+<text x="446.0" y="392.0" font-size="12" fill="#666666" text-anchor="middle">Seconds into the drill</text>
+<line x1="56" x2="836" y1="126.9" y2="126.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="836.0" y="120.9" font-size="12" fill="#666666" text-anchor="end">Caller gives up: 10 s</text>
+<polyline points="62.0,335.4 74.0,335.6 86.0,335.8 98.0,341.5 110.0,336.5 122.0,336.9 134.0,335.8 146.0,335.4 158.0,335.9 170.0,335.7 182.0,335.5 194.0,335.8 206.0,335.9 218.0,335.8 230.0,338.4 242.0,126.8 254.0,126.8 266.0,126.8 278.0,126.8 290.0,126.8 302.0,126.8 314.0,126.8 326.0,126.8 338.0,126.8 350.0,126.8 362.0,126.8 374.0,126.8 386.0,126.8 398.0,126.8 410.0,126.8 422.0,126.8 434.0,126.8 446.0,126.8 458.0,126.8 470.0,126.8 482.0,126.8 494.0,126.8 506.0,126.8 518.0,126.8 530.0,126.8 542.0,126.8 554.0,126.8 566.0,126.8 578.0,126.8 590.0,126.8 602.0,126.8 614.0,126.8 626.0,126.8 638.0,126.8 650.0,126.8 662.0,125.5 674.0,126.8 686.0,126.7 698.0,126.8 710.0,126.8 722.0,126.8 734.0,126.8 746.0,126.8 758.0,126.8 770.0,126.7 782.0,125.5 794.0,126.8 806.0,126.8 818.0,126.8 830.0,126.8" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="62.0,335.2 74.0,335.1 86.0,336.6 98.0,336.0 110.0,335.3 122.0,336.4 134.0,337.7 146.0,336.8 158.0,337.8 170.0,335.8 182.0,337.6 194.0,335.7 206.0,335.4 218.0,336.7 230.0,335.3 242.0,287.1 254.0,287.1 266.0,287.1 278.0,287.1 290.0,355.9 302.0,355.9 314.0,355.9 326.0,355.9 338.0,287.2 350.0,355.9 362.0,355.9 374.0,355.9 386.0,355.9 398.0,355.9 410.0,355.9 422.0,355.9 434.0,287.2 446.0,355.9 458.0,355.9 470.0,355.9 482.0,355.9 494.0,355.9 506.0,355.9 518.0,355.9 530.0,348.5 542.0,355.9 554.0,355.9 566.0,355.9 578.0,355.9 590.0,355.9 602.0,335.4 614.0,335.6 626.0,335.8 638.0,335.7 650.0,336.0 662.0,336.2 674.0,336.0 686.0,338.1 698.0,336.0 710.0,336.0 722.0,336.4 734.0,335.6 746.0,335.2 758.0,336.1 770.0,336.2 782.0,335.9 794.0,336.3 806.0,335.3 818.0,336.3 830.0,336.1" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

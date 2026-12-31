@@ -1,0 +1,63 @@
+[project]
+name = "incident-copilot"
+version = "0.1.0"
+description = "Turns an alert into the right runbook and the next steps, and keeps working when the model doesn't."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+  "fastapi>=0.170,<1",
+  "httpx2>=2.18,<3",
+  "prometheus-client>=0.27,<1",
+  "pydantic>=2.13,<3",
+  "pyyaml>=6,<7",
+  "uvicorn>=0.58,<1",
+]
+
+[project.optional-dependencies]
+azure = ["azure-identity>=1.27,<2"]
+dev = ["mypy>=2.5", "pytest>=9.2", "pytest-asyncio>=1", "pytest-cov>=6", "ruff>=0.17", "types-PyYAML"]
+
+[project.scripts]
+copilot = "incident_copilot.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/incident_copilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests", "drills"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "ASYNC"]
+ignore = [
+  "S311",   # retry jitter doesn't need cryptographic randomness
+  "SIM905", # a split() string is easier to read than a 50-item list
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["incident_copilot"]
+known-third-party = ["conftest"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"]
+"drills/*" = ["S101", "S603"]
+
+[tool.mypy]
+strict = true
+packages = ["incident_copilot"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = "azure.*"
+ignore_missing_imports = true

@@ -1,0 +1,27 @@
+{{- if .Values.monitoring.serviceMonitor }}
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "copilot.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      {{- include "copilot.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+{{- end }}
+{{- if .Values.monitoring.alerts }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "copilot.labels" . | nindent 4 }}
+spec:
+  {{- .Files.Get "alerts/rules.yaml" | nindent 2 }}
+{{- end }}

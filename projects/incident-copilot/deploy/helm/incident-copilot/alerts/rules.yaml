@@ -1,0 +1,59 @@
+# Objectives (see docs/slo.md)
+#   Availability: 99.5% of alerts get an answer.      Error budget: 0.5%
+#   Speed:        95% of answers arrive within 4 s.   Error budget: 5%
+#
+# "Burn rate" is how fast the error budget is being used. At 1x it lasts exactly 30 days. At 14.4x it is
+# gone in about two days, so someone is paged. Each alert checks a long window (is this real?) and a short
+# one (is it still happening?).
+groups:
+  - name: incident-copilot-slo
+    rules:
+      - alert: CopilotAvailabilityFastBurn
+        expr: |
+          (
+            sum(rate(copilot_requests_total{code=~"5.."}[1h])) / sum(rate(copilot_requests_total[1h])) > (14.4 * 0.005)
+          ) and (
+            sum(rate(copilot_requests_total{code=~"5.."}[5m])) / sum(rate(copilot_requests_total[5m])) > (14.4 * 0.005)
+          )
+        labels:
+          severity: critical
+        annotations:
+          summary: Incident Copilot is failing requests
+          description: "{{ $value | humanizePercentage }} of requests failed in the last hour. The 30-day error budget will be gone in about two days."
+
+      - alert: CopilotAvailabilitySlowBurn
+        expr: |
+          (
+            sum(rate(copilot_requests_total{code=~"5.."}[6h])) / sum(rate(copilot_requests_total[6h])) > (6 * 0.005)
+          ) and (
+            sum(rate(copilot_requests_total{code=~"5.."}[30m])) / sum(rate(copilot_requests_total[30m])) > (6 * 0.005)
+          )
+        labels:
+          severity: warning
+        annotations:
+          summary: Incident Copilot has a steady trickle of failures
+          description: "{{ $value | humanizePercentage }} of requests failed in the last 6 hours."
+
+      - alert: CopilotSlow
+        expr: |
+          (
+            1 - sum(rate(copilot_request_duration_seconds_bucket{le="4.0"}[1h])) / sum(rate(copilot_request_duration_seconds_count[1h])) > (6 * 0.05)
+          ) and (
+            1 - sum(rate(copilot_request_duration_seconds_bucket{le="4.0"}[5m])) / sum(rate(copilot_request_duration_seconds_count[5m])) > (6 * 0.05)
+          )
+        labels:
+          severity: warning
+        annotations:
+          summary: Incident Copilot is slow
+          description: "{{ $value | humanizePercentage }} of answers took longer than 4 seconds in the last hour."
+
+      # Not an outage: engineers still get runbooks. So this opens a ticket and pages nobody.
+      - alert: CopilotModelUnavailable
+        expr: |
+          sum(rate(copilot_llm_calls_total{result!="ok"}[15m])) / sum(rate(copilot_llm_calls_total[15m])) > 0.5
+        for: 15m
+        labels:
+          severity: info
+        annotations:
+          summary: Incident Copilot is running without its model
+          description: "{{ $value | humanizePercentage }} of model calls are failing. Answers are plain runbooks until it recovers. See runbooks/llm-throttling.md."
