@@ -1,0 +1,13 @@
+# The same three tags that the Azure platform enforces with policy (projects/azure-ai-platform).
+required_tags:
+  owner: {}
+  environment:
+    allowed: [dev, staging, prod]
+  cost-center:
+    pattern: "cc-[0-9]{4}"
+
+# `cost-guard check` fails when less than this share of spend is properly tagged.
+minimum_coverage: 0.85
+
+# Charges that can't carry tags.
+exempt_services: [Support]

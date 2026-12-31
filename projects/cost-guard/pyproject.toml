@@ -1,0 +1,41 @@
+[project]
+name = "cost-guard"
+version = "0.1.0"
+description = "Finds untagged spend, splits the bill by team, and flags unusual costs in Azure and AWS billing exports."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = ["pyyaml>=6,<7"]
+
+[project.optional-dependencies]
+dev = ["mypy>=2.5", "pytest>=9.2", "pytest-cov>=6", "ruff>=0.17", "types-PyYAML"]
+
+[project.scripts]
+cost-guard = "cost_guard.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cost_guard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:asyncio"
+
+[tool.ruff]
+line-length = 120
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S"]
+ignore = ["S311"] # random is used for sample data, not security
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+strict = true
+packages = ["cost_guard"]
+mypy_path = "src"
